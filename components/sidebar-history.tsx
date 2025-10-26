@@ -4,7 +4,7 @@ import { isToday, isYesterday, subMonths, subWeeks } from "date-fns";
 import { motion } from "framer-motion";
 import { useParams, useRouter } from "next/navigation";
 import type { User } from "next-auth";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import useSWRInfinite from "swr/infinite";
 import {
@@ -23,6 +23,7 @@ import {
   SidebarMenu,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { Input } from "@/components/ui/input";
 import type { Chat } from "@/lib/db/schema";
 import { fetcher } from "@/lib/utils";
 import { LoaderIcon } from "./icons";
@@ -98,7 +99,7 @@ export function getChatHistoryPaginationKey(
 }
 
 export function SidebarHistory({ user }: { user: User | undefined }) {
-  const { setOpenMobile } = useSidebar();
+  const { setOpenMobile, setOpen, isMobile } = useSidebar();
   const { id } = useParams();
 
   const {
@@ -114,6 +115,39 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
   const router = useRouter();
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement | null>(null);
+
+  // Flatten all loaded chats for simple client-side filtering
+  const allChats = useMemo(() => {
+    return paginatedChatHistories
+      ? paginatedChatHistories.flatMap((p) => p.chats)
+      : [];
+  }, [paginatedChatHistories]);
+
+  const filteredChats = useMemo(() => {
+    if (!query.trim()) return [];
+    const q = query.trim().toLowerCase();
+    return allChats.filter((c) => c.title.toLowerCase().includes(q));
+  }, [allChats, query]);
+
+  // Cmd/Ctrl+K to focus search and open sidebar if needed
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        if (isMobile) {
+          setOpenMobile(true);
+        } else {
+          setOpen(true);
+        }
+        // Focus after open tick
+        setTimeout(() => searchRef.current?.focus(), 0);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isMobile, setOpen, setOpenMobile]);
 
   const hasReachedEnd = paginatedChatHistories
     ? paginatedChatHistories.some((page) => page.hasMore === false)
@@ -167,6 +201,13 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
   if (isLoading) {
     return (
       <SidebarGroup>
+        <div className="px-2 pt-2">
+          <Input
+            aria-label="Search history"
+            placeholder="Search history (⌘K / Ctrl+K)"
+            readOnly
+          />
+        </div>
         <div className="px-2 py-1 text-sidebar-foreground/50 text-xs">
           Today
         </div>
@@ -208,9 +249,51 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
   return (
     <>
       <SidebarGroup>
+        <div className="px-2 pt-2">
+          <Input
+            aria-label="Search history"
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                setQuery("");
+                (e.target as HTMLInputElement).blur();
+              }
+              if (e.key === "Enter") {
+                const first = filteredChats[0];
+                if (first) {
+                  setOpenMobile(false);
+                  router.push(`/chat/${first.id}`);
+                  setQuery("");
+                }
+              }
+            }}
+            placeholder="Search history (⌘K / Ctrl+K)"
+            ref={searchRef}
+            value={query}
+          />
+        </div>
         <SidebarGroupContent>
           <SidebarMenu>
-            {paginatedChatHistories &&
+            {/* When searching, show flat filtered list for quick navigation */}
+            {query.trim() && filteredChats.length > 0 && (
+              <div className="flex flex-col gap-1">
+                {filteredChats.map((chat) => (
+                  <ChatItem
+                    chat={chat}
+                    isActive={chat.id === id}
+                    key={chat.id}
+                    onDelete={(chatId) => {
+                      setDeleteId(chatId);
+                      setShowDeleteDialog(true);
+                    }}
+                    setOpenMobile={setOpenMobile}
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* Default grouped view when not searching or no results */}
+            {!query.trim() && paginatedChatHistories &&
               (() => {
                 const chatsFromHistory = paginatedChatHistories.flatMap(
                   (paginatedChatHistory) => paginatedChatHistory.chats
@@ -322,28 +405,33 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
                   </div>
                 );
               })()}
+            {query.trim() && filteredChats.length === 0 && (
+              <div className="px-2 py-2 text-sidebar-foreground/50 text-sm">
+                No matches in loaded history.
+              </div>
+            )}
           </SidebarMenu>
 
           <motion.div
             onViewportEnter={() => {
-              if (!isValidating && !hasReachedEnd) {
+              if (!isValidating && !hasReachedEnd && !query.trim()) {
                 setSize((size) => size + 1);
               }
             }}
           />
 
-          {hasReachedEnd ? (
+          {!query.trim() && hasReachedEnd ? (
             <div className="mt-8 flex w-full flex-row items-center justify-center gap-2 px-2 text-sm text-zinc-500">
               You have reached the end of your chat history.
             </div>
-          ) : (
+          ) : !query.trim() ? (
             <div className="mt-8 flex flex-row items-center gap-2 p-2 text-zinc-500 dark:text-zinc-400">
               <div className="animate-spin">
                 <LoaderIcon />
               </div>
               <div>Loading Chats...</div>
             </div>
-          )}
+          ) : null}
         </SidebarGroupContent>
       </SidebarGroup>
 
