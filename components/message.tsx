@@ -192,7 +192,7 @@ const PurePreviewMessage = ({
               if (part.output && "error" in part.output) {
                 return (
                   <div
-                    className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-500 dark:bg-red-950/50"
+                    className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-black dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                     key={toolCallId}
                   >
                     Error creating document: {String(part.output.error)}
@@ -215,7 +215,7 @@ const PurePreviewMessage = ({
               if (part.output && "error" in part.output) {
                 return (
                   <div
-                    className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-500 dark:bg-red-950/50"
+                    className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-black dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                     key={toolCallId}
                   >
                     Error updating document: {String(part.output.error)}
@@ -249,7 +249,7 @@ const PurePreviewMessage = ({
                         errorText={undefined}
                         output={
                           "error" in part.output ? (
-                            <div className="rounded border p-2 text-red-500">
+                            <div className="rounded border border-gray-200 bg-gray-50 p-2 text-black dark:border-gray-700 dark:bg-gray-900 dark:text-white">
                               Error: {String(part.output.error)}
                             </div>
                           ) : (
