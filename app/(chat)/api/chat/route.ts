@@ -76,7 +76,7 @@ export function getStreamContext() {
           " > Resumable streams are disabled due to missing REDIS_URL"
         );
       } else {
-        console.error(error);
+        console.log(error);
       }
     }
   }
@@ -302,7 +302,7 @@ export async function POST(request: Request) {
       return new ChatSDKError("bad_request:activate_gateway").toResponse();
     }
 
-    console.error("Unhandled error in chat API:", error, { vercelId });
+    console.log("Unhandled error in chat API:", error, { vercelId });
     return new ChatSDKError("offline:chat").toResponse();
   }
 }

@@ -26,7 +26,7 @@ const runMigrate = async () => {
 };
 
 runMigrate().catch((err) => {
-  console.error("❌ Migration failed");
-  console.error(err);
+  console.log("❌ Migration failed");
+  console.log(err);
   process.exit(1);
 });

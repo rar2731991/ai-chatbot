@@ -224,7 +224,7 @@ function PureMultimodalInput({
           ...successfullyUploadedAttachments,
         ]);
       } catch (error) {
-        console.error("Error uploading files!", error);
+        console.log("Error uploading files!", error);
       } finally {
         setUploadQueue([]);
       }
