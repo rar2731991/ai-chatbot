@@ -68,3 +68,14 @@ pnpm dev
 ```
 
 Your app template should now be running on [localhost:3000](http://localhost:3000).
+
+## Public GitHub Repo + Branch Picker
+
+This template includes a lightweight example for accepting a public GitHub repository URL and selecting a branch in the UI.
+
+- API route: `app/api/github/branches/route.ts` – accepts `{ url }` or `{ owner, repo }` and returns `{ owner, repo, defaultBranch, branches }` using the GitHub API.
+- Helper lib: `lib/github.ts` – parses GitHub URLs and fetches branches/default branch.
+- UI component: `components/github/PublicRepoPicker.tsx` – input for a GitHub URL and a branch selector. Emits `{ owner, repo, branch }` via `onChange`.
+- Demo page: `app/examples/github/page.tsx` – basic example of using the picker.
+
+Optional: set `GITHUB_TOKEN` in your environment to increase GitHub API rate limits for unauthenticated requests.
