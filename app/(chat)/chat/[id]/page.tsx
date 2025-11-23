@@ -53,6 +53,7 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
           initialMessages={uiMessages}
           initialVisibilityType={chat.visibility}
           isReadonly={session?.user?.id !== chat.userId}
+          userType={session.user.type}
         />
         <DataStreamHandler />
       </>
@@ -69,6 +70,7 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
         initialMessages={uiMessages}
         initialVisibilityType={chat.visibility}
         isReadonly={session?.user?.id !== chat.userId}
+        userType={session.user.type}
       />
       <DataStreamHandler />
     </>

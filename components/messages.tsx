@@ -1,14 +1,16 @@
 import type { UseChatHelpers } from "@ai-sdk/react";
 import equal from "fast-deep-equal";
 import { ArrowDownIcon } from "lucide-react";
-import { memo, useEffect } from "react";
+import { memo, useEffect, useState } from "react";
 import { useMessages } from "@/hooks/use-messages";
 import type { Vote } from "@/lib/db/schema";
 import type { ChatMessage } from "@/lib/types";
+import type { UserType } from "@/app/(auth)/auth";
 import { useDataStream } from "./data-stream-provider";
 import { Conversation, ConversationContent } from "./elements/conversation";
 import { Greeting } from "./greeting";
 import { PreviewMessage, ThinkingMessage } from "./message";
+import { Button } from "./ui/button";
 
 type MessagesProps = {
   chatId: string;
@@ -20,6 +22,7 @@ type MessagesProps = {
   isReadonly: boolean;
   isArtifactVisible: boolean;
   selectedModelId: string;
+  userType: UserType;
 };
 
 function PureMessages({
@@ -31,6 +34,7 @@ function PureMessages({
   regenerate,
   isReadonly,
   selectedModelId,
+  userType,
 }: MessagesProps) {
   const {
     containerRef: messagesContainerRef,
@@ -43,6 +47,36 @@ function PureMessages({
   });
 
   useDataStream();
+
+  const [dismissedMessageId, setDismissedMessageId] = useState<string | null>(
+    null
+  );
+  const lastMessage = messages.at(-1);
+  const upgradeUrl =
+    process.env.NEXT_PUBLIC_UPGRADE_URL ?? "https://vercel.com/pricing/ai";
+
+  const shouldShowUpgradePrompt =
+    userType === "guest" &&
+    status === "submitted" &&
+    messages.length >= 2 &&
+    lastMessage?.role === "user" &&
+    dismissedMessageId !== lastMessage.id;
+
+  const handleContinueWithFree = () => {
+    if (lastMessage?.id) {
+      setDismissedMessageId(lastMessage.id);
+    }
+  };
+
+  const handleUpgrade = () => {
+    if (lastMessage?.id) {
+      setDismissedMessageId(lastMessage.id);
+    }
+
+    if (typeof window !== "undefined") {
+      window.open(upgradeUrl, "_blank", "noopener,noreferrer");
+    }
+  };
 
   useEffect(() => {
     if (status === "submitted") {
@@ -89,6 +123,32 @@ function PureMessages({
               }
             />
           ))}
+
+          {shouldShowUpgradePrompt && (
+            <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/40 p-4 shadow-sm">
+              <div className="flex flex-col gap-1 text-sm">
+                <span className="font-medium text-foreground">
+                  This request is easier with Pro models
+                </span>
+                <span className="text-muted-foreground">
+                  Free responses may struggle on complex tasks. Upgrade to get
+                  faster, higher-quality results.
+                </span>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+                <Button
+                  onClick={handleContinueWithFree}
+                  type="button"
+                  variant="outline"
+                >
+                  Continue with free
+                </Button>
+                <Button onClick={handleUpgrade} type="button">
+                  Upgrade on pro models
+                </Button>
+              </div>
+            </div>
+          )}
 
           {status === "submitted" &&
             messages.length > 0 &&

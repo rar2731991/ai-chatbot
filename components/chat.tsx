@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { unstable_serialize } from "swr/infinite";
 import { ChatHeader } from "@/components/chat-header";
+import type { UserType } from "@/app/(auth)/auth";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,6 +42,7 @@ export function Chat({
   isReadonly,
   autoResume,
   initialLastContext,
+  userType,
 }: {
   id: string;
   initialMessages: ChatMessage[];
@@ -49,6 +51,7 @@ export function Chat({
   isReadonly: boolean;
   autoResume: boolean;
   initialLastContext?: AppUsage;
+  userType: UserType;
 }) {
   const { visibilityType } = useChatVisibility({
     chatId: id,
@@ -173,6 +176,7 @@ export function Chat({
           setMessages={setMessages}
           status={status}
           votes={votes}
+          userType={userType}
         />
 
         <div className="sticky bottom-0 z-1 mx-auto flex w-full max-w-4xl gap-2 border-t-0 bg-background px-2 pb-3 md:px-4 md:pb-4">
