@@ -9,6 +9,7 @@ import { useDataStream } from "./data-stream-provider";
 import { Conversation, ConversationContent } from "./elements/conversation";
 import { Greeting } from "./greeting";
 import { PreviewMessage, ThinkingMessage } from "./message";
+import { UpgradeCard } from "./upgrade-card";
 
 type MessagesProps = {
   chatId: string;
@@ -20,6 +21,7 @@ type MessagesProps = {
   isReadonly: boolean;
   isArtifactVisible: boolean;
   selectedModelId: string;
+  userType: "guest" | "regular";
 };
 
 function PureMessages({
@@ -31,6 +33,7 @@ function PureMessages({
   regenerate,
   isReadonly,
   selectedModelId,
+  userType,
 }: MessagesProps) {
   const {
     containerRef: messagesContainerRef,
@@ -68,27 +71,41 @@ function PureMessages({
         <ConversationContent className="flex flex-col gap-4 px-2 py-4 md:gap-6 md:px-4">
           {messages.length === 0 && <Greeting />}
 
-          {messages.map((message, index) => (
-            <PreviewMessage
-              chatId={chatId}
-              isLoading={
-                status === "streaming" && messages.length - 1 === index
-              }
-              isReadonly={isReadonly}
-              key={message.id}
-              message={message}
-              regenerate={regenerate}
-              requiresScrollPadding={
-                hasSentMessage && index === messages.length - 1
-              }
-              setMessages={setMessages}
-              vote={
-                votes
-                  ? votes.find((vote) => vote.messageId === message.id)
-                  : undefined
-              }
-            />
-          ))}
+          {messages.map((message, index) => {
+            // Count only user messages for the limit check
+            const userMessagesCount = messages
+              .slice(0, index + 1)
+              .filter((m) => m.role === "user").length;
+            const shouldShowUpgradeCard =
+              userType === "guest" &&
+              message.role === "user" &&
+              userMessagesCount === 2 &&
+              !isReadonly;
+
+            return (
+              <div key={message.id}>
+                <PreviewMessage
+                  chatId={chatId}
+                  isLoading={
+                    status === "streaming" && messages.length - 1 === index
+                  }
+                  isReadonly={isReadonly}
+                  message={message}
+                  regenerate={regenerate}
+                  requiresScrollPadding={
+                    hasSentMessage && index === messages.length - 1
+                  }
+                  setMessages={setMessages}
+                  vote={
+                    votes
+                      ? votes.find((vote) => vote.messageId === message.id)
+                      : undefined
+                  }
+                />
+                {shouldShowUpgradeCard && <UpgradeCard className="mt-4" />}
+              </div>
+            );
+          })}
 
           {status === "submitted" &&
             messages.length > 0 &&
@@ -125,6 +142,9 @@ export const Messages = memo(PureMessages, (prevProps, nextProps) => {
     return false;
   }
   if (prevProps.selectedModelId !== nextProps.selectedModelId) {
+    return false;
+  }
+  if (prevProps.userType !== nextProps.userType) {
     return false;
   }
   if (prevProps.messages.length !== nextProps.messages.length) {
