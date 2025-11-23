@@ -9,6 +9,7 @@ import { useDataStream } from "./data-stream-provider";
 import { Conversation, ConversationContent } from "./elements/conversation";
 import { Greeting } from "./greeting";
 import { PreviewMessage, ThinkingMessage } from "./message";
+import { UpgradeCard } from "./upgrade-card";
 
 type MessagesProps = {
   chatId: string;
@@ -20,6 +21,7 @@ type MessagesProps = {
   isReadonly: boolean;
   isArtifactVisible: boolean;
   selectedModelId: string;
+  userTier?: "free" | "pro";
 };
 
 function PureMessages({
@@ -31,6 +33,7 @@ function PureMessages({
   regenerate,
   isReadonly,
   selectedModelId,
+  userTier = "free",
 }: MessagesProps) {
   const {
     containerRef: messagesContainerRef,
@@ -95,6 +98,12 @@ function PureMessages({
             messages.at(-1)?.role === "user" &&
             selectedModelId !== "chat-model-reasoning" && <ThinkingMessage />}
 
+          {messages.length >= 2 && userTier === "free" && !isReadonly && (
+            <div className="px-2 md:px-0">
+              <UpgradeCard />
+            </div>
+          )}
+
           <div
             className="min-h-[24px] min-w-[24px] shrink-0"
             ref={messagesEndRef}
@@ -134,6 +143,9 @@ export const Messages = memo(PureMessages, (prevProps, nextProps) => {
     return false;
   }
   if (!equal(prevProps.votes, nextProps.votes)) {
+    return false;
+  }
+  if (prevProps.userTier !== nextProps.userTier) {
     return false;
   }
 

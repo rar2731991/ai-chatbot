@@ -1,0 +1,1 @@
+ALTER TABLE "User" ADD COLUMN "tier" varchar DEFAULT 'free' NOT NULL;

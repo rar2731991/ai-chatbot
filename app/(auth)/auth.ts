@@ -7,12 +7,14 @@ import { createGuestUser, getUser } from "@/lib/db/queries";
 import { authConfig } from "./auth.config";
 
 export type UserType = "guest" | "regular";
+export type UserTier = "free" | "pro";
 
 declare module "next-auth" {
   interface Session extends DefaultSession {
     user: {
       id: string;
       type: UserType;
+      tier: UserTier;
     } & DefaultSession["user"];
   }
 
@@ -21,6 +23,7 @@ declare module "next-auth" {
     id?: string;
     email?: string | null;
     type: UserType;
+    tier?: UserTier;
   }
 }
 
@@ -28,6 +31,7 @@ declare module "next-auth/jwt" {
   interface JWT extends DefaultJWT {
     id: string;
     type: UserType;
+    tier: UserTier;
   }
 }
 
@@ -79,6 +83,7 @@ export const {
       if (user) {
         token.id = user.id as string;
         token.type = user.type;
+        token.tier = user.tier ?? "free";
       }
 
       return token;
@@ -87,6 +92,7 @@ export const {
       if (session.user) {
         session.user.id = token.id;
         session.user.type = token.type;
+        session.user.tier = token.tier;
       }
 
       return session;
