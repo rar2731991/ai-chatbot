@@ -35,6 +35,18 @@ export class ChatPage {
 
   async createNewChat() {
     await this.page.goto("/");
+
+    if (this.page.url().includes("/onboarding")) {
+      const finishOnboardingButton =
+        this.page.getByTestId("finish-onboarding");
+
+      if (await finishOnboardingButton.isVisible()) {
+        await Promise.all([
+          this.page.waitForURL("**/"),
+          finishOnboardingButton.click(),
+        ]);
+      }
+    }
   }
 
   getCurrentURL(): string {

@@ -11,3 +11,6 @@ export const isTestEnvironment = Boolean(
 export const guestRegex = /^guest-\d+$/;
 
 export const DUMMY_PASSWORD = generateDummyPassword();
+
+export const ONBOARDING_COOKIE = "onboarding-complete";
+export const ONBOARDING_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;

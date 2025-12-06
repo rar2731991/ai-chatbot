@@ -39,6 +39,7 @@ export default function Page() {
 
       setIsSuccessful(true);
       updateSession();
+      router.push("/onboarding");
       router.refresh();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

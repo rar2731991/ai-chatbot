@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Chat } from "@/components/chat";
 import { DataStreamHandler } from "@/components/data-stream-handler";
 import { DEFAULT_CHAT_MODEL } from "@/lib/ai/models";
+import { ONBOARDING_COOKIE } from "@/lib/constants";
 import { generateUUID } from "@/lib/utils";
 import { auth } from "../(auth)/auth";
 
@@ -13,9 +14,16 @@ export default async function Page() {
     redirect("/api/auth/guest");
   }
 
-  const id = generateUUID();
-
   const cookieStore = await cookies();
+
+  if (
+    session.user?.type === "regular" &&
+    cookieStore.get(ONBOARDING_COOKIE)?.value !== "true"
+  ) {
+    redirect("/onboarding");
+  }
+
+  const id = generateUUID();
   const modelIdFromCookie = cookieStore.get("chat-model");
 
   if (!modelIdFromCookie) {
