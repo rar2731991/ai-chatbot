@@ -9,6 +9,7 @@ import { useDataStream } from "./data-stream-provider";
 import { Conversation, ConversationContent } from "./elements/conversation";
 import { Greeting } from "./greeting";
 import { PreviewMessage, ThinkingMessage } from "./message";
+import { Onboarding } from "./onboarding";
 
 type MessagesProps = {
   chatId: string;
@@ -66,7 +67,12 @@ function PureMessages({
     >
       <Conversation className="mx-auto flex min-w-0 max-w-4xl flex-col gap-4 md:gap-6">
         <ConversationContent className="flex flex-col gap-4 px-2 py-4 md:gap-6 md:px-4">
-          {messages.length === 0 && <Greeting />}
+          {messages.length === 0 && (
+            <>
+              <Greeting />
+              <Onboarding />
+            </>
+          )}
 
           {messages.map((message, index) => (
             <PreviewMessage
