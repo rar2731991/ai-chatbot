@@ -28,6 +28,7 @@ declare module "next-auth/jwt" {
   interface JWT extends DefaultJWT {
     id: string;
     type: UserType;
+    onboardingCompleted?: boolean;
   }
 }
 
@@ -75,10 +76,24 @@ export const {
     }),
   ],
   callbacks: {
-    jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       if (user) {
         token.id = user.id as string;
         token.type = user.type;
+        
+        // Fetch onboarding status from database
+        const users = await getUser(user.email ?? "");
+        if (users.length > 0) {
+          token.onboardingCompleted = users[0].onboardingCompleted;
+        }
+      }
+
+      // Refresh onboarding status when session is updated
+      if (trigger === "update") {
+        const users = await getUser(token.email ?? "");
+        if (users.length > 0) {
+          token.onboardingCompleted = users[0].onboardingCompleted;
+        }
       }
 
       return token;

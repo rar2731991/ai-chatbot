@@ -37,6 +37,25 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
+  // Check onboarding status for regular users (not guests)
+  if (token && !isGuest && pathname !== "/onboarding") {
+    // Get onboarding status from token (we'll add this to the JWT)
+    const onboardingCompleted = token.onboardingCompleted as boolean | undefined;
+    
+    if (onboardingCompleted === false) {
+      return NextResponse.redirect(new URL("/onboarding", request.url));
+    }
+  }
+
+  // If user is on onboarding page but already completed, redirect to home
+  if (token && pathname === "/onboarding") {
+    const onboardingCompleted = token.onboardingCompleted as boolean | undefined;
+    
+    if (onboardingCompleted === true || isGuest) {
+      return NextResponse.redirect(new URL("/", request.url));
+    }
+  }
+
   return NextResponse.next();
 }
 
@@ -47,6 +66,7 @@ export const config = {
     "/api/:path*",
     "/login",
     "/register",
+    "/onboarding",
 
     /*
      * Match all request paths except for the ones starting with:
