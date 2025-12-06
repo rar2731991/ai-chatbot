@@ -3,7 +3,7 @@ import NextAuth, { type DefaultSession } from "next-auth";
 import type { DefaultJWT } from "next-auth/jwt";
 import Credentials from "next-auth/providers/credentials";
 import { DUMMY_PASSWORD } from "@/lib/constants";
-import { createGuestUser, getUser } from "@/lib/db/queries";
+import { createGuestUser, getUser, getUserById } from "@/lib/db/queries";
 import { authConfig } from "./auth.config";
 
 export type UserType = "guest" | "regular";
@@ -13,6 +13,7 @@ declare module "next-auth" {
     user: {
       id: string;
       type: UserType;
+      onboardingCompleted?: boolean;
     } & DefaultSession["user"];
   }
 
@@ -21,6 +22,7 @@ declare module "next-auth" {
     id?: string;
     email?: string | null;
     type: UserType;
+    onboardingCompleted?: boolean;
   }
 }
 
@@ -28,6 +30,7 @@ declare module "next-auth/jwt" {
   interface JWT extends DefaultJWT {
     id: string;
     type: UserType;
+    onboardingCompleted?: boolean;
   }
 }
 
@@ -62,7 +65,11 @@ export const {
           return null;
         }
 
-        return { ...user, type: "regular" };
+        return { 
+          ...user, 
+          type: "regular",
+          onboardingCompleted: user.onboardingCompleted 
+        };
       },
     }),
     Credentials({
@@ -70,15 +77,24 @@ export const {
       credentials: {},
       async authorize() {
         const [guestUser] = await createGuestUser();
-        return { ...guestUser, type: "guest" };
+        return { ...guestUser, type: "guest", onboardingCompleted: true };
       },
     }),
   ],
   callbacks: {
-    jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       if (user) {
         token.id = user.id as string;
         token.type = user.type;
+        token.onboardingCompleted = user.onboardingCompleted;
+      }
+
+      // Refresh user data when session is updated
+      if (trigger === "update" && token.id) {
+        const freshUser = await getUserById({ id: token.id });
+        if (freshUser) {
+          token.onboardingCompleted = freshUser.onboardingCompleted;
+        }
       }
 
       return token;
@@ -87,6 +103,7 @@ export const {
       if (session.user) {
         session.user.id = token.id;
         session.user.type = token.type;
+        session.user.onboardingCompleted = token.onboardingCompleted;
       }
 
       return session;

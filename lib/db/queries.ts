@@ -57,7 +57,11 @@ export async function createUser(email: string, password: string) {
   const hashedPassword = generateHashedPassword(password);
 
   try {
-    return await db.insert(user).values({ email, password: hashedPassword });
+    return await db.insert(user).values({ 
+      email, 
+      password: hashedPassword,
+      onboardingCompleted: false 
+    });
   } catch (_error) {
     throw new ChatSDKError("bad_request:database", "Failed to create user");
   }
@@ -68,7 +72,11 @@ export async function createGuestUser() {
   const password = generateHashedPassword(generateUUID());
 
   try {
-    return await db.insert(user).values({ email, password }).returning({
+    return await db.insert(user).values({ 
+      email, 
+      password,
+      onboardingCompleted: true // Guest users skip onboarding
+    }).returning({
       id: user.id,
       email: user.email,
     });
@@ -558,5 +566,34 @@ export async function getStreamIdsByChatId({ chatId }: { chatId: string }) {
       "bad_request:database",
       "Failed to get stream ids by chat id"
     );
+  }
+}
+
+export async function updateUserOnboardingStatus({
+  userId,
+  completed,
+}: {
+  userId: string;
+  completed: boolean;
+}) {
+  try {
+    return await db
+      .update(user)
+      .set({ onboardingCompleted: completed })
+      .where(eq(user.id, userId));
+  } catch (_error) {
+    throw new ChatSDKError(
+      "bad_request:database",
+      "Failed to update user onboarding status"
+    );
+  }
+}
+
+export async function getUserById({ id }: { id: string }) {
+  try {
+    const [selectedUser] = await db.select().from(user).where(eq(user.id, id));
+    return selectedUser;
+  } catch (_error) {
+    throw new ChatSDKError("bad_request:database", "Failed to get user by id");
   }
 }

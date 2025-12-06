@@ -37,6 +37,27 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
+  // Check if user needs to complete onboarding
+  const onboardingCompleted = token?.onboardingCompleted ?? true;
+  const isOnboardingPage = pathname === "/onboarding";
+
+  // Redirect to onboarding if not completed (skip for guests and auth pages)
+  if (
+    !isGuest &&
+    !onboardingCompleted &&
+    !isOnboardingPage &&
+    !["/login", "/register", "/api/auth"].some((path) =>
+      pathname.startsWith(path)
+    )
+  ) {
+    return NextResponse.redirect(new URL("/onboarding", request.url));
+  }
+
+  // Redirect away from onboarding if already completed
+  if (isOnboardingPage && (isGuest || onboardingCompleted)) {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
+
   return NextResponse.next();
 }
 
@@ -47,6 +68,7 @@ export const config = {
     "/api/:path*",
     "/login",
     "/register",
+    "/onboarding",
 
     /*
      * Match all request paths except for the ones starting with:
