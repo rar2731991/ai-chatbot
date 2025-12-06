@@ -8,6 +8,7 @@ import {
   deleteMessagesByChatIdAfterTimestamp,
   getMessageById,
   updateChatVisiblityById,
+  updateUserOnboardingStatus,
 } from "@/lib/db/queries";
 
 export async function saveChatModelAsCookie(model: string) {
@@ -50,4 +51,11 @@ export async function updateChatVisibility({
   visibility: VisibilityType;
 }) {
   await updateChatVisiblityById({ chatId, visibility });
+}
+
+export async function completeOnboarding({ userId }: { userId: string }) {
+  await updateUserOnboardingStatus({
+    userId,
+    hasCompletedOnboarding: true,
+  });
 }
