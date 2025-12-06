@@ -1,0 +1,13 @@
+export default async function OnboardingLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background">
+      <div className="w-full max-w-4xl px-4 py-8">
+        {children}
+      </div>
+    </div>
+  );
+}

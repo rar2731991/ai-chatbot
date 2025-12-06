@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { guestRegex, isDevelopmentEnvironment } from "./lib/constants";
+import { getUserById } from "./lib/db/queries";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -35,6 +36,30 @@ export async function middleware(request: NextRequest) {
 
   if (token && !isGuest && ["/login", "/register"].includes(pathname)) {
     return NextResponse.redirect(new URL("/", request.url));
+  }
+
+  // Check if user needs onboarding (only for non-guest authenticated users)
+  if (token && !isGuest && token.sub && pathname !== "/onboarding") {
+    try {
+      const user = await getUserById(token.sub);
+      if (user && !user.hasCompletedOnboarding) {
+        return NextResponse.redirect(new URL("/onboarding", request.url));
+      }
+    } catch (error) {
+      console.error("Error checking onboarding status:", error);
+    }
+  }
+
+  // Prevent access to onboarding if already completed
+  if (token && !isGuest && token.sub && pathname === "/onboarding") {
+    try {
+      const user = await getUserById(token.sub);
+      if (user && user.hasCompletedOnboarding) {
+        return NextResponse.redirect(new URL("/", request.url));
+      }
+    } catch (error) {
+      console.error("Error checking onboarding status:", error);
+    }
   }
 
   return NextResponse.next();
