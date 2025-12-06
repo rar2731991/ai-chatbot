@@ -1,0 +1,6 @@
+{
+  "version": "5",
+  "dialect": "pg",
+  "id": "0008_onboarding_fields",
+  "prevId": "0007_flowery_ben_parker"
+}

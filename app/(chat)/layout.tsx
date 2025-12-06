@@ -1,8 +1,10 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import Script from "next/script";
 import { AppSidebar } from "@/components/app-sidebar";
 import { DataStreamProvider } from "@/components/data-stream-provider";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { getUserById } from "@/lib/db/queries";
 import { auth } from "../(auth)/auth";
 
 export const experimental_ppr = true;
@@ -14,6 +16,16 @@ export default async function Layout({
 }) {
   const [session, cookieStore] = await Promise.all([auth(), cookies()]);
   const isCollapsed = cookieStore.get("sidebar_state")?.value !== "true";
+
+  // Check if user has completed onboarding
+  if (session?.user?.id) {
+    const user = await getUserById(session.user.id);
+
+    // Only check onboarding for non-guest users
+    if (user && !user.email.startsWith("guest-") && !user.onboardingCompleted) {
+      redirect("/onboarding");
+    }
+  }
 
   return (
     <>
