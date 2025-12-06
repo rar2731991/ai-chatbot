@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Chat } from "@/components/chat";
 import { DataStreamHandler } from "@/components/data-stream-handler";
+import { OnboardingWrapper } from "@/components/onboarding-wrapper";
 import { DEFAULT_CHAT_MODEL } from "@/lib/ai/models";
 import { generateUUID } from "@/lib/utils";
 import { auth } from "../(auth)/auth";
@@ -31,6 +32,7 @@ export default async function Page() {
           key={id}
         />
         <DataStreamHandler />
+        <OnboardingWrapper />
       </>
     );
   }
@@ -47,6 +49,7 @@ export default async function Page() {
         key={id}
       />
       <DataStreamHandler />
+      <OnboardingWrapper />
     </>
   );
 }

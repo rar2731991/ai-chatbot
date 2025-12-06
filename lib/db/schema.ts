@@ -21,6 +21,21 @@ export const user = pgTable("User", {
 
 export type User = InferSelectModel<typeof user>;
 
+export const userMetadata = pgTable("UserMetadata", {
+  userId: uuid("userId")
+    .primaryKey()
+    .notNull()
+    .references(() => user.id),
+  hasCompletedOnboarding: boolean("hasCompletedOnboarding")
+    .notNull()
+    .default(false),
+  onboardingCompletedAt: timestamp("onboardingCompletedAt"),
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+});
+
+export type UserMetadata = InferSelectModel<typeof userMetadata>;
+
 export const chat = pgTable("Chat", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
   createdAt: timestamp("createdAt").notNull(),

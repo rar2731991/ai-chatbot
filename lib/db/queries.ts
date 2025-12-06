@@ -30,6 +30,8 @@ import {
   suggestion,
   type User,
   user,
+  type UserMetadata,
+  userMetadata,
   vote,
 } from "./schema";
 import { generateHashedPassword } from "./utils";
@@ -557,6 +559,70 @@ export async function getStreamIdsByChatId({ chatId }: { chatId: string }) {
     throw new ChatSDKError(
       "bad_request:database",
       "Failed to get stream ids by chat id"
+    );
+  }
+}
+
+export async function getUserMetadata({
+  userId,
+}: {
+  userId: string;
+}): Promise<UserMetadata | null> {
+  try {
+    const [metadata] = await db
+      .select()
+      .from(userMetadata)
+      .where(eq(userMetadata.userId, userId));
+
+    return metadata || null;
+  } catch (_error) {
+    throw new ChatSDKError(
+      "bad_request:database",
+      "Failed to get user metadata"
+    );
+  }
+}
+
+export async function createUserMetadata({ userId }: { userId: string }) {
+  try {
+    return await db
+      .insert(userMetadata)
+      .values({
+        userId,
+        hasCompletedOnboarding: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
+  } catch (_error) {
+    throw new ChatSDKError(
+      "bad_request:database",
+      "Failed to create user metadata"
+    );
+  }
+}
+
+export async function updateUserOnboardingStatus({
+  userId,
+  hasCompletedOnboarding,
+}: {
+  userId: string;
+  hasCompletedOnboarding: boolean;
+}) {
+  try {
+    return await db
+      .update(userMetadata)
+      .set({
+        hasCompletedOnboarding,
+        onboardingCompletedAt: hasCompletedOnboarding ? new Date() : null,
+        updatedAt: new Date(),
+      })
+      .where(eq(userMetadata.userId, userId))
+      .returning();
+  } catch (_error) {
+    throw new ChatSDKError(
+      "bad_request:database",
+      "Failed to update user onboarding status"
     );
   }
 }
