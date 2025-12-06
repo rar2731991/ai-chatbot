@@ -2,7 +2,9 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Chat } from "@/components/chat";
 import { DataStreamHandler } from "@/components/data-stream-handler";
+import { OnboardingWrapper } from "@/components/onboarding-wrapper";
 import { DEFAULT_CHAT_MODEL } from "@/lib/ai/models";
+import { getUserById } from "@/lib/db/queries";
 import { generateUUID } from "@/lib/utils";
 import { auth } from "../(auth)/auth";
 
@@ -18,6 +20,10 @@ export default async function Page() {
   const cookieStore = await cookies();
   const modelIdFromCookie = cookieStore.get("chat-model");
 
+  // Check if user needs onboarding
+  const user = await getUserById(session.user.id);
+  const needsOnboarding = user && !user.hasCompletedOnboarding;
+
   if (!modelIdFromCookie) {
     return (
       <>
@@ -31,6 +37,7 @@ export default async function Page() {
           key={id}
         />
         <DataStreamHandler />
+        {needsOnboarding && <OnboardingWrapper userId={session.user.id} />}
       </>
     );
   }
@@ -47,6 +54,7 @@ export default async function Page() {
         key={id}
       />
       <DataStreamHandler />
+      {needsOnboarding && <OnboardingWrapper userId={session.user.id} />}
     </>
   );
 }
