@@ -9,6 +9,11 @@ test.describe("Chat activity", () => {
     await chatPage.createNewChat();
   });
 
+  test("Display onboarding cards before first message", async () => {
+    await chatPage.isElementVisible("onboarding");
+    expect(await chatPage.getOnboardingCardCount()).toBeGreaterThan(0);
+  });
+
   test("Send a user message and receive response", async () => {
     await chatPage.sendUserMessage("Why is grass green?");
     await chatPage.isGenerationComplete();
@@ -78,6 +83,12 @@ test.describe("Chat activity", () => {
     await chatPage.isElementVisible("suggested-actions");
     await chatPage.sendUserMessageFromSuggestion();
     await chatPage.isElementNotVisible("suggested-actions");
+  });
+
+  test("Hide onboarding after submitting first message", async () => {
+    await chatPage.sendUserMessage("Tell me about the template.");
+    await chatPage.isGenerationComplete();
+    await chatPage.isElementNotVisible("onboarding");
   });
 
   test("Upload file and send image attachment with message", async () => {

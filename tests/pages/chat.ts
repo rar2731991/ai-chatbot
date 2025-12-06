@@ -81,6 +81,10 @@ export class ChatPage {
     await expect(this.page.getByTestId(elementId)).not.toBeVisible();
   }
 
+  async getOnboardingCardCount() {
+    return this.page.getByTestId("onboarding-card").count();
+  }
+
   async addImageAttachment() {
     this.page.on("filechooser", async (fileChooser) => {
       const filePath = path.join(
