@@ -23,6 +23,14 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
     redirect("/api/auth/guest");
   }
 
+  if (
+    session.user &&
+    session.user.type !== "guest" &&
+    !session.user.hasCompletedOnboarding
+  ) {
+    redirect("/onboarding");
+  }
+
   if (chat.visibility === "private") {
     if (!session.user) {
       return notFound();

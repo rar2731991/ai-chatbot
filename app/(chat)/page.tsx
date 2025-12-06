@@ -13,6 +13,14 @@ export default async function Page() {
     redirect("/api/auth/guest");
   }
 
+  if (
+    session.user &&
+    session.user.type !== "guest" &&
+    !session.user.hasCompletedOnboarding
+  ) {
+    redirect("/onboarding");
+  }
+
   const id = generateUUID();
 
   const cookieStore = await cookies();

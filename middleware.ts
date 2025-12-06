@@ -32,6 +32,16 @@ export async function middleware(request: NextRequest) {
   }
 
   const isGuest = guestRegex.test(token?.email ?? "");
+  const hasCompletedOnboarding = token?.hasCompletedOnboarding ?? true;
+  const isOnboardingPath = pathname.startsWith("/onboarding");
+
+  if (!isGuest && !hasCompletedOnboarding && !isOnboardingPath) {
+    return NextResponse.redirect(new URL("/onboarding", request.url));
+  }
+
+  if (!isGuest && hasCompletedOnboarding && isOnboardingPath) {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
 
   if (token && !isGuest && ["/login", "/register"].includes(pathname)) {
     return NextResponse.redirect(new URL("/", request.url));

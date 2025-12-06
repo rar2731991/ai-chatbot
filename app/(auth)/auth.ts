@@ -13,6 +13,7 @@ declare module "next-auth" {
     user: {
       id: string;
       type: UserType;
+      hasCompletedOnboarding: boolean;
     } & DefaultSession["user"];
   }
 
@@ -21,6 +22,7 @@ declare module "next-auth" {
     id?: string;
     email?: string | null;
     type: UserType;
+    hasCompletedOnboarding: boolean;
   }
 }
 
@@ -28,6 +30,7 @@ declare module "next-auth/jwt" {
   interface JWT extends DefaultJWT {
     id: string;
     type: UserType;
+    hasCompletedOnboarding: boolean;
   }
 }
 
@@ -75,10 +78,18 @@ export const {
     }),
   ],
   callbacks: {
-    jwt({ token, user }) {
+    jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id as string;
         token.type = user.type;
+        token.hasCompletedOnboarding = user.hasCompletedOnboarding;
+      }
+
+      if (
+        trigger === "update" &&
+        session?.user?.hasCompletedOnboarding !== undefined
+      ) {
+        token.hasCompletedOnboarding = session.user.hasCompletedOnboarding;
       }
 
       return token;
@@ -87,6 +98,8 @@ export const {
       if (session.user) {
         session.user.id = token.id;
         session.user.type = token.type;
+        session.user.hasCompletedOnboarding =
+          token.hasCompletedOnboarding ?? true;
       }
 
       return session;

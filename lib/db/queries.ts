@@ -57,7 +57,13 @@ export async function createUser(email: string, password: string) {
   const hashedPassword = generateHashedPassword(password);
 
   try {
-    return await db.insert(user).values({ email, password: hashedPassword });
+    return await db
+      .insert(user)
+      .values({
+        email,
+        password: hashedPassword,
+        hasCompletedOnboarding: false,
+      });
   } catch (_error) {
     throw new ChatSDKError("bad_request:database", "Failed to create user");
   }
@@ -68,14 +74,36 @@ export async function createGuestUser() {
   const password = generateHashedPassword(generateUUID());
 
   try {
-    return await db.insert(user).values({ email, password }).returning({
-      id: user.id,
-      email: user.email,
-    });
+    return await db
+      .insert(user)
+      .values({ email, password, hasCompletedOnboarding: true })
+      .returning({
+        id: user.id,
+        email: user.email,
+        hasCompletedOnboarding: user.hasCompletedOnboarding,
+      });
   } catch (_error) {
     throw new ChatSDKError(
       "bad_request:database",
       "Failed to create guest user"
+    );
+  }
+}
+
+export async function completeOnboardingByUserId({
+  userId,
+}: {
+  userId: string;
+}) {
+  try {
+    return await db
+      .update(user)
+      .set({ hasCompletedOnboarding: true })
+      .where(eq(user.id, userId));
+  } catch (_error) {
+    throw new ChatSDKError(
+      "bad_request:database",
+      "Failed to complete onboarding"
     );
   }
 }
