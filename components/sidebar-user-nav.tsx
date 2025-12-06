@@ -21,13 +21,30 @@ import {
 import { guestRegex } from "@/lib/constants";
 import { LoaderIcon } from "./icons";
 import { toast } from "./toast";
+import { restartOnboarding } from "@/app/(onboarding)/actions";
+import { useState } from "react";
 
 export function SidebarUserNav({ user }: { user: User }) {
   const router = useRouter();
   const { data, status } = useSession();
   const { setTheme, resolvedTheme } = useTheme();
+  const [isRestarting, setIsRestarting] = useState(false);
 
   const isGuest = guestRegex.test(data?.user?.email ?? "");
+
+  const handleRestartOnboarding = async () => {
+    setIsRestarting(true);
+    const result = await restartOnboarding();
+    if (result.success) {
+      router.push("/onboarding");
+    } else {
+      toast({
+        type: "error",
+        description: result.error || "Failed to restart onboarding",
+      });
+      setIsRestarting(false);
+    }
+  };
 
   return (
     <SidebarMenu>
@@ -79,6 +96,16 @@ export function SidebarUserNav({ user }: { user: User }) {
             >
               {`Toggle ${resolvedTheme === "light" ? "dark" : "light"} mode`}
             </DropdownMenuItem>
+            {!isGuest && (
+              <DropdownMenuItem
+                className="cursor-pointer"
+                data-testid="user-nav-item-onboarding"
+                onSelect={handleRestartOnboarding}
+                disabled={isRestarting}
+              >
+                {isRestarting ? "Restarting..." : "Restart Onboarding"}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild data-testid="user-nav-item-auth">
               <button

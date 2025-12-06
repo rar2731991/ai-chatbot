@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { guestRegex, isDevelopmentEnvironment } from "./lib/constants";
+import { getUserById } from "./lib/db/queries";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -14,6 +15,11 @@ export async function middleware(request: NextRequest) {
   }
 
   if (pathname.startsWith("/api/auth")) {
+    return NextResponse.next();
+  }
+
+  // Allow onboarding routes to be accessed without redirect
+  if (pathname.startsWith("/onboarding")) {
     return NextResponse.next();
   }
 
@@ -35,6 +41,23 @@ export async function middleware(request: NextRequest) {
 
   if (token && !isGuest && ["/login", "/register"].includes(pathname)) {
     return NextResponse.redirect(new URL("/", request.url));
+  }
+
+  // Check if user needs onboarding (only for non-auth routes)
+  if (
+    token?.sub &&
+    !pathname.startsWith("/login") &&
+    !pathname.startsWith("/register") &&
+    !pathname.startsWith("/api")
+  ) {
+    try {
+      const user = await getUserById({ id: token.sub });
+      if (user && !user.onboardingCompleted && !isGuest) {
+        return NextResponse.redirect(new URL("/onboarding", request.url));
+      }
+    } catch (error) {
+      console.error("Error checking onboarding status:", error);
+    }
   }
 
   return NextResponse.next();
