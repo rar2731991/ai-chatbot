@@ -7,8 +7,11 @@ import { myProvider } from "@/lib/ai/providers";
 import {
   deleteMessagesByChatIdAfterTimestamp,
   getMessageById,
+  getUserById,
   updateChatVisiblityById,
+  updateUserOnboarding,
 } from "@/lib/db/queries";
+import { auth } from "../(auth)/auth";
 
 export async function saveChatModelAsCookie(model: string) {
   const cookieStore = await cookies();
@@ -50,4 +53,48 @@ export async function updateChatVisibility({
   visibility: VisibilityType;
 }) {
   await updateChatVisiblityById({ chatId, visibility });
+}
+
+export async function completeOnboarding() {
+  const session = await auth();
+
+  if (!session?.user?.id) {
+    return { success: false, error: "Not authenticated" };
+  }
+
+  try {
+    await updateUserOnboarding({
+      userId: session.user.id,
+      hasCompleted: true,
+    });
+
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to complete onboarding:", error);
+    return { success: false, error: "Failed to update onboarding status" };
+  }
+}
+
+export async function checkOnboardingStatus() {
+  const session = await auth();
+
+  if (!session?.user?.id) {
+    return { hasCompleted: false, isGuest: true };
+  }
+
+  try {
+    const user = await getUserById({ id: session.user.id });
+
+    if (!user) {
+      return { hasCompleted: false, isGuest: false };
+    }
+
+    return {
+      hasCompleted: user.hasCompletedOnboarding ?? false,
+      isGuest: user.email?.startsWith("guest-") ?? false,
+    };
+  } catch (error) {
+    console.error("Failed to check onboarding status:", error);
+    return { hasCompleted: false, isGuest: false };
+  }
 }

@@ -80,6 +80,39 @@ export async function createGuestUser() {
   }
 }
 
+export async function updateUserOnboarding({
+  userId,
+  hasCompleted,
+}: {
+  userId: string;
+  hasCompleted: boolean;
+}) {
+  try {
+    return await db
+      .update(user)
+      .set({ hasCompletedOnboarding: hasCompleted })
+      .where(eq(user.id, userId));
+  } catch (_error) {
+    throw new ChatSDKError(
+      "bad_request:database",
+      "Failed to update user onboarding status"
+    );
+  }
+}
+
+export async function getUserById({
+  id,
+}: {
+  id: string;
+}): Promise<User | null> {
+  try {
+    const [selectedUser] = await db.select().from(user).where(eq(user.id, id));
+    return selectedUser || null;
+  } catch (_error) {
+    throw new ChatSDKError("bad_request:database", "Failed to get user by id");
+  }
+}
+
 export async function saveChat({
   id,
   userId,
