@@ -2,9 +2,9 @@
 
 import { z } from "zod";
 
-import { createUser, getUser } from "@/lib/db/queries";
+import { createUser, getUser, markOnboardingComplete } from "@/lib/db/queries";
 
-import { signIn } from "./auth";
+import { auth, signIn } from "./auth";
 
 const authFormSchema = z.object({
   email: z.string().email(),
@@ -79,6 +79,22 @@ export const register = async (
       return { status: "invalid_data" };
     }
 
+    return { status: "failed" };
+  }
+};
+
+export const completeOnboarding = async () => {
+  try {
+    const session = await auth();
+
+    if (!session || !session.user) {
+      return { status: "failed" };
+    }
+
+    await markOnboardingComplete({ userId: session.user.id });
+
+    return { status: "success" };
+  } catch (error) {
     return { status: "failed" };
   }
 };
